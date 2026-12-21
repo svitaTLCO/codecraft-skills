@@ -5,6 +5,11 @@ removed) always bump the minor version and state the delta here.
 
 ## [Unreleased]
 
+### Verified
+
+- Plugin install from the public repo URL also on Claude Code 2.1.353
+  (`marketplace add` → `install` → `details`: 11 skills, no other components).
+
 ## [1.2.1] - 2026-12-21
 
 ### Fixed
