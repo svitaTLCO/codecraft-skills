@@ -38,7 +38,7 @@ General precondition: tests covering each branch *before* restructuring — coun
 **Detect:** same if-guard with similar body repeated in multiple methods; changing the rule means editing N places.
 **Preconditions:** you can name the shared fragment's intent.
 **Apply:** 1) unify the fragment into one helper returning whether-to-continue/result, or a Method Object (`refactor-methods`) for stateful cases, 2) call sites invoke the helper and keep their distinct tail behavior, 3) tests per call site.
-**Pitfalls:** if tails differ significantly, consolidation creates a new God-helper — keep the shared part truly shared only.
+**Pitfalls:** if tails differ significantly, consolidation creates a new God-helper — keep the shared part truly shared only; hoisting a fragment above the conditional changes behavior when the condition or a branch has side effects it depended on — move it only if order is irrelevant.
 
 ### Remove Control Flag
 **Detect:** boolean variable/param used purely to alter control flow mid-function ("flag = true … if flag break"); function becomes two mini-functions.
@@ -54,7 +54,7 @@ General precondition: tests covering each branch *before* restructuring — coun
 **Detect:** the *Switch Statements* smell (switch proliferation): parallel type-code switches/if-chains on a type discriminator replicated across modules; adding a type = editing everything.
 **Preconditions:** a class hierarchy exists per type (else do Extract Class/Subclass first, `refactor-data` / `refactor-objects`); base has no meaningful common implementation for the varied operation.
 **Apply:** declare abstract/interface method for the varied operation in the base; implement per subclass (migrating each branch); remove discriminators and factory's type-argument logic becomes plain construction.
-**Pitfalls:** inverted dependency check: if the base conceptually shouldn't know the variants, consider Strategy composition (`patterns-behavioral`) instead of inheritance.
+**Pitfalls:** inverted dependency check: if the base conceptually shouldn't know the variants, consider Strategy composition (`patterns-behavioral`) instead of inheritance; a type code that changes during the object's life cannot become a subclass — use State/Strategy (`patterns-behavioral`) for those.
 
 ### Introduce Null Object
 **Detect:** null-check-before-use scattered across many clients of a nullable collaborator; clients treat absence as fatal but should treat it as benign default.

@@ -32,7 +32,7 @@ General preconditions: build+tests green before/after; public API changes explic
 **Detect:** a field is read/written almost exclusively through another class; getter exists but is barely called.
 **Preconditions:** no code outside the two classes depends on the field's location (serialization boundaries, reflection, persistence mappings).
 **Apply:** create field in destination; update all accesses; encapsulate both sides (getters); delete old field; tests.
-**Pitfalls:** databases/ORMs often treat field location as part of the schema mapping — verify mapping layers before moving persistent fields.
+**Pitfalls:** databases/ORMs often treat field location as part of the schema mapping — verify mapping layers before moving persistent fields; a field updated together with others under one invariant or lock must move with them — moving it alone lets them drift apart.
 
 ### Extract Class
 **Detect:** Large Class, Divergent Change, Shotgun Surgery: one class answers several unrelated questions; a single change forces many edits across classes; >~10 fields or >~5 responsibilities; name forces an "and..." description.
@@ -44,7 +44,7 @@ General preconditions: build+tests green before/after; public API changes explic
 **Detect:** Lazy Class — small class with few methods, always created together with one owner, rarely used alone.
 **Preconditions:** instances never shared across owners; no identity comparisons against it; no subclassing.
 **Apply:** promote its members into the containing class (prefix names to avoid clashes); convert references to plain values; delete the class; tests.
-**Pitfalls:** value-object equality may carry meaning (two equal Dates ≠ same object) — if identity matters, don't inline.
+**Pitfalls:** value-object equality may carry meaning (two equal Dates ≠ same object) — if identity matters, don't inline; the merged class may now change for two unrelated reasons (divergent change) — inline only a class that has lost its responsibility.
 
 ### Hide Delegate
 **Detect:** your class exposes an accessor returning an internal collaborator; outside code directly drives that collaborator, bypassing your invariants.
@@ -62,7 +62,7 @@ General preconditions: build+tests green before/after; public API changes explic
 **Detect:** Message Chains: `customer.getAddress().getCity()` repeated everywhere; caller needs an operation conceptually owned by an object further down the chain.
 **Preconditions:** the operation is meaningful for the distant object (not a hack); stable chain between caller and target.
 **Apply:** define the operation *at the distant object* (e.g., `Address.getCity()` is already fine; add e.g. `Person.getHomeCity()` on Person if that's the real intent); call it directly; shorten chains above.
-**Pitfalls:** adding methods to third-party classes needs wrapping (see Incomplete Library Class) or extension functions (Introduce Local Extension).
+**Pitfalls:** adding methods to third-party classes needs wrapping (see Incomplete Library Class) or extension functions (Introduce Local Extension); the same helper tends to get re-created in several clients — keep one copy and promote it to a local extension when a second user appears.
 
 ### Introduce Local Extension
 **Detect:** need foreign-method-like additions in dynamic-friendly languages (Python, Ruby, JS/TS, Go interfaces+extensions style); cannot modify target type (library type).

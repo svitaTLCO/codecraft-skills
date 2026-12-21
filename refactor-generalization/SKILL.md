@@ -36,7 +36,7 @@ Hierarchy health check before editing: can you state in one sentence what each l
 **Detect:** identical override in multiple siblings; callers go through the base type anyway.
 **Preconditions:** no subclass relies on being able to re-override differently later (design intent check); behavior truly independent of subclass-specific state.
 **Apply:** move implementation to base; remove overrides; keep abstract declaration if future variation expected.
-**Pitfalls:** dynamic dispatch: code calling the method via a reference whose runtime type still carries the old override will change behavior — audit call graphs by static type.
+**Pitfalls:** dynamic dispatch: code calling the method via a reference whose runtime type still carries the old override will change behavior — audit call graphs by static type; the body may use fields or helpers only some subclasses have — pull those up first or declare them abstract.
 
 ### Pull Up Constructor Body
 **Detect:** sibling constructors sharing long init sequences; bug fixes must be repeated per sibling.
@@ -47,7 +47,7 @@ Hierarchy health check before editing: can you state in one sentence what each l
 **Detect:** a base-class method makes sense only for some subclasses; others inherit dead weight or wrong defaults.
 **Preconditions:** affected subclasses identified; remaining users of the method stay served (abstract or per-subclass implementations).
 **Apply:** move the method into each needing subclass (copy → then specialize), or make it abstract in base and implement where needed; remove the universal version.
-**Pitfalls:** external callers expecting the method on the base type break — decide whether they should actually be calling concrete types.
+**Pitfalls:** external callers expecting the method on the base type break — decide whether they should actually be calling concrete types; copying the body into several subclasses creates duplicates that drift — push down only where behavior really differs.
 
 ### Push Down Field
 **Detect:** base field unused by most subclasses; Refused Bequest data.
@@ -73,7 +73,7 @@ Hierarchy health check before editing: can you state in one sentence what each l
 **Detect:** intermediate class with little/no unique behavior; few clients of the middle type; hierarchy depth > value.
 **Preconditions:** full reference audit of the middle type (cast targets, factories, DB mappings).
 **Apply:** merge middle into its single meaningful child (or promote children to top): transfer members, redirect references, delete the layer; update factories.
-**Pitfalls:** removing a seam that was load-bearing for substitution (Proxy/Decorator territory) — confirm none of the collapsed layer's raison d'être is pattern-based indirection.
+**Pitfalls:** removing a seam that was load-bearing for substitution (Proxy/Decorator territory) — confirm none of the collapsed layer's raison d'être is pattern-based indirection; serialized type names, ORM discriminators and `instanceof` checks may still reference the removed class — search for the name as text.
 
 ### Form Template Method
 **Detect:** sibling algorithms share ordered steps with individual variation points; new sibling re-implements the skeleton.
@@ -89,7 +89,7 @@ Hierarchy health check before editing: can you state in one sentence what each l
 **Detect:** delegator forwards nearly the entire delegate API, adds little, and clients treat the pair as one thing; pure pass-through wrappers around your own type.
 **Preconditions:** IS-A genuinely defensible in domain language (not just "convenient"); delegate isn't meant to be swapped at runtime.
 **Apply:** absorb: extend the delegated type, merge members, delete the wrapper class and its forwarders; migrate references.
-**Pitfalls:** swallowing indirection you'll regret later — if the wrapped object could become a different implementation someday, keep delegation (that's Adapter/Proxy intent — `patterns-structural`).
+**Pitfalls:** swallowing indirection you'll regret later — if the wrapped object could become a different implementation someday, keep delegation (that's Adapter/Proxy intent — `patterns-structural`); inheritance exposes every method of the former delegate, including ones the wrapper hid on purpose — apply only when the whole interface is meant to be public.
 
 ## Safe application protocol
 Baseline tests per level of the hierarchy → one structural move per step (pull/push/extract/collapse separately) → after each step: compile, run hierarchy-focused tests, audit `instanceof`/cast/DI/mapping references touched → finally state the new hierarchy contract in one sentence per class and report it.

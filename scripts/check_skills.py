@@ -7,7 +7,7 @@ invariants, root-to-leaf routing cross-references, pairwise description
 overlap floor, README badge consistency with eval/BASELINE.md, VERSION
 presence/format, and .claude-plugin manifest cross-checks. Also
 reports per-skill and total SKILL.md byte size (context cost) and a per-item
-depth scorecard — informational, not gated.
+depth scorecard — sizes are informational, the thin floor is gated.
 """
 import json
 import itertools
@@ -200,6 +200,8 @@ def main(root: Path) -> int:
                     "detect": (min(s[0] for s in stats), max(s[0] for s in stats)),
                     "thin": [n for n, s in zip(blocks, stats) if s[1] < 2 or s[2] < 2],
                 }
+                for thin_item in depth[d.name]["thin"]:
+                    fail(f"{d.name}: '{thin_item}' is thin (needs >= 2 pitfall units and >= 2 apply units)")
 
     if item_total != EXPECTED_TOTAL:
         fail(f"catalog total {item_total} != expected {EXPECTED_TOTAL}")
@@ -336,7 +338,7 @@ def main(root: Path) -> int:
         print(f"  {d.name:<24} {n if n is not None else 'missing'}")
     print(f"  {'TOTAL':<24} {sum(sizes.values())}")
 
-    print("\nitem depth (informational — not gated; thin = pitfalls < 2 units or apply < 2 units)")
+    print("\nitem depth (thin = pitfalls < 2 units or apply < 2 units; thin items fail the gate)")
     for leaf in sorted(depth):
         s = depth[leaf]
         print(f"  {leaf:<24} items={s['items']:<2} pitfall {fmt_range(*s['pit']):<4} "

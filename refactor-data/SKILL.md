@@ -71,7 +71,7 @@ Decision helper for type codes: several types with different *behavior* → Subc
 ### Duplicate Observed Data
 **Detect:** same fact stored/derived independently (client-side copy of server's balance; cached price) — acceptable only with a defined invalidation rule.
 **Apply:** pick the authoritative source; tag duplicates clearly as derived/cached; wire invalidation (refresh on observed change or TTL); assert drift in tests.
-**Pitfalls:** undocumented duplicates silently rot — without an invalidation contract, prefer Remove middle-man data paths instead.
+**Pitfalls:** undocumented duplicates silently rot — without an invalidation contract, prefer Remove middle-man data paths instead; two-way synchronization can loop (A updates B updates A) — make one side the only writer.
 
 ### Change Unidirectional Association to Bidirectional
 **Detect:** traversing A→B and separately looking up B→A via maps/scans repeatedly; navigation feels slow or awkward.
@@ -82,12 +82,12 @@ Decision helper for type codes: several types with different *behavior* → Subc
 ### Change Bidirectional Association to Unidirectional
 **Detect:** back-references going stale; hard-to-delete graphs; serialization cycles; "forgot to clear parent" bugs.
 **Apply:** remove the reverse field; compute the direction on demand (search, indexed query, event recompute); optimize later with a *cached* (observed) duplicate if needed.
-**Pitfalls:** naive on-demand lookup can be O(n·m) hot — benchmark before shipping if traversal-heavy.
+**Pitfalls:** naive on-demand lookup can be O(n·m) hot — benchmark before shipping if traversal-heavy; code that relied on the back-reference for cascade delete or cleanup leaks orphans — move that responsibility before removing the field.
 
 ### Replace Type Code with Class
 **Detect:** type code (enum/int) attached to data, validation of legal values done everywhere, some behavior depends on it but lives in the host.
 **Apply:** extract a class per code (or one parameterized class holding the code) with the associated behavior; host holds the class; switch-sites start delegating.
-**Pitfalls:** intermediate step toward Subclasses/State — decide end-state first to avoid double migration.
+**Pitfalls:** intermediate step toward Subclasses/State — decide end-state first to avoid double migration; persisted or wire formats still carry the raw code — keep an explicit mapping at the boundary and reject unknown values there.
 
 ### Replace Type Code with Subclasses
 **Detect:** stable closed set of types, each with clearly different behavior; switches on the code appear in multiple places.

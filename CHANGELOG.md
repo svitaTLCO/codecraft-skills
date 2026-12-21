@@ -32,6 +32,9 @@ removed) always bump the minor version and state the delta here.
 
 ### Changed
 
+- The 23 refactorings the depth scorecard marked thin each gained a second
+  concrete pitfall; `scripts/check_skills.py` now fails on a thin item.
+  Descriptions are untouched, so the routing baseline is unaffected.
 - Hosted CI removed on purpose: the GitHub Actions workflow is gone and
   `scripts/ci-local.sh` runs the same static gates locally; it must pass
   before a push.

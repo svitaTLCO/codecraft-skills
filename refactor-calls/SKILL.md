@@ -38,13 +38,13 @@ Make the *interface* between callers and functions honest: names match behavior,
 **Detect:** function reaches for ambient state/config/global it should receive explicitly; two callers need different values.
 **Preconditions:** every call site can supply the new value (audit before committing).
 **Apply:** add parameter with sane default where the language supports it; migrate call sites from least to most critical; delete the ambient access.
-**Pitfalls:** long-parameter-list drift — >~4 params means stop and reach for Introduce Parameter Object.
+**Pitfalls:** long-parameter-list drift — >~4 params means stop and reach for Introduce Parameter Object; a default value lets stale call sites compile while passing the wrong thing — drop the default once migration is complete.
 
 ### Remove Parameter
 **Detect:** constant-valued argument; value derivable from receiver; duplicated information in two params.
 **Preconditions:** confirm derivation/source is available at the callee for *every* caller (not just local ones).
 **Apply:** inline the source (hardcode constant, fetch internally, derive from another param); update all call sites; simplify wrappers that existed only to forward the param.
-**Pitfalls:** some "constant" callers differ in tests/environments — capture those before deleting the escape hatch.
+**Pitfalls:** some "constant" callers differ in tests/environments — capture those before deleting the escape hatch; overrides and interface implementations share the signature — change the whole hierarchy in one step or dispatch breaks.
 
 ### Separate Query from Modifier
 **Detect:** "getter" or seemingly-pure read with side effects (lazy load, caching write, logging as only effect, validation throws on read).
@@ -55,12 +55,12 @@ Make the *interface* between callers and functions honest: names match behavior,
 ### Parameterize Method
 **Detect:** duplicate methods differing by one literal/expression; near-identical blocks with a small constant swap.
 **Apply:** extract shared body into one method taking the varying element(s); replace twins with calls; if variants grow beyond naming sanity, Replace Parameter with Explicit Methods.
-**Pitfalls:** parameterized method whose only "parameter" varies in ways that need documentation becomes less readable than the pair — prefer explicit methods for semantically distinct cases.
+**Pitfalls:** parameterized method whose only "parameter" varies in ways that need documentation becomes less readable than the pair — prefer explicit methods for semantically distinct cases; a boolean or enum parameter that only selects a branch is a flag argument, not a parameterization — the varying element must be data.
 
 ### Replace Parameter with Explicit Methods
 **Detect:** bool/flag/switch-arg: `transfer(amount, isUrgent)`, `draw(format=2)`; call sites read like config lines.
 **Apply:** create one method per meaningful option (or per common combination) delegating to a shared private core; migrate call sites to readable names.
-**Pitfalls:** combinatorial explosion when options multiply (≥4 independent switches) — model the options (Replace Data Value with Object, `refactor-data`) instead.
+**Pitfalls:** combinatorial explosion when options multiply (≥4 independent switches) — model the options (Replace Data Value with Object, `refactor-data`) instead; callers that pick the option at run time now need their own conditional — keep the parameterized form for them.
 
 ### Preserve Whole Object
 **Detect:** caller passes several members of the same object (`foo.getA(), foo.getB()`); the object exists elsewhere and will likely gain relevant members.
@@ -71,7 +71,7 @@ Make the *interface* between callers and functions honest: names match behavior,
 **Detect:** every caller computes the same value right before calling (`fn(obj.computeX())`); parameter is redundant given the receiver.
 **Preconditions:** computation has no meaningful side effects (or is fine moving inside); receiver always non-null.
 **Apply:** remove the parameter; callee invokes the producing method on the receiver (or a passed collaborator); update call sites.
-**Pitfalls:** subtle if the precomputed value came from a *different* instance than the receiver — check identity carefully.
+**Pitfalls:** subtle if the precomputed value came from a *different* instance than the receiver — check identity carefully; the call may be costly or have side effects the caller invoked once and the callee now repeats — confirm it is a pure query first.
 
 ### Introduce Parameter Object
 **Detect:** Long Parameter List / Data Clumps: ≥3 related params; pairs repeating across methods; order-swapping bugs (`a,b` vs `b,a`).
@@ -83,13 +83,13 @@ Make the *interface* between callers and functions honest: names match behavior,
 **Detect:** setter whose only real consumer is framework plumbing; allows invalid states; enables arbitrary post-construction reconfiguration.
 **Preconditions:** legitimate mutation paths identified (none → constructor/factory only; some → keep narrowed operations).
 **Apply:** delete the generic setter; route through constructor, factory, or purpose-named mutations (`markPaid()`, not `setStatus(2)`); fix remaining clients.
-**Pitfalls:** reflection-based frameworks (DI, ORM, mapping libs) may require setters or field injection — check before removal.
+**Pitfalls:** reflection-based frameworks (DI, ORM, mapping libs) may require setters or field injection — check before removal; test fixtures and deserializers often build objects through setters — give them a constructor or builder path before deleting.
 
 ### Hide Method
 **Detect:** public method effectively used only within package/subclass; exposure invites misuse and future lock-in.
 **Preconditions:** exhaustive call-site + override audit (including dynamic dispatch, serialization annotations).
 **Apply:** lower visibility stepwise (public→protected→private/internal); if only inheritance needed it, keep protected; delete if fully internal-only.
-**Pitfalls:** virtual methods called via base references from other modules stay public-visible even if "unused" locally — audit by base-type usage.
+**Pitfalls:** virtual methods called via base references from other modules stay public-visible even if "unused" locally — audit by base-type usage; reflection, templates and string-based dispatch reach methods no reference search shows — search by name as text too.
 
 ### Replace Constructor with Factory Method
 **Detect:** constructors overloaded with alternatives; creation involves branching/caching/lookup; subclass selection by type code.
