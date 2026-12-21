@@ -230,11 +230,15 @@ def main(root: Path) -> int:
 
     baseline = root / "eval" / "BASELINE.md"
     values = {}
+    pass_files = []
     if baseline.exists():
         for ln in baseline.read_text(encoding="utf-8").splitlines():
             m = re.match(r"^baseline_(positive|negative)\s*=\s*(\d+)/(\d+)", ln)
             if m:
                 values[m.group(1)] = (int(m.group(2)), int(m.group(3)))
+            m = re.match(r"^baseline_passes\s*=\s*(.+)$", ln)
+            if m:
+                pass_files = m.group(1).split()
     else:
         fail("eval/BASELINE.md missing (single source of truth for baseline numbers)")
     readme = (root / "README.md").read_text(encoding="utf-8")
@@ -258,6 +262,24 @@ def main(root: Path) -> int:
         ok(f"README badges consistent with eval/BASELINE.md "
            f"(positives {values['positive'][0]}/{values['positive'][1]}, "
            f"negatives {values['negative'][0]}/{values['negative'][1]})")
+
+    if not pass_files:
+        fail("eval/BASELINE.md: baseline_passes line missing (files behind the baseline)")
+    elif {"positive", "negative"} <= set(values):
+        sys.path.insert(0, str(root / "eval"))
+        import majority
+        paths = [root / "eval" / "predictions" / f for f in pass_files]
+        gone = [p.name for p in paths if not p.is_file()]
+        if gone:
+            fail(f"baseline_passes: missing prediction files {gone}")
+        else:
+            pos, neg, _misses, _leaks = majority.score(paths)
+            if (pos, neg) == (values["positive"], values["negative"]):
+                ok(f"baseline recomputed by majority vote over {', '.join(pass_files)} "
+                   f"(positives {pos[0]}/{pos[1]}, negatives {neg[0]}/{neg[1]})")
+            else:
+                fail(f"baseline mismatch: BASELINE.md says positives {values['positive']} / "
+                     f"negatives {values['negative']}, majority vote gives {pos} / {neg}")
 
     version_file = root / "VERSION"
     if version_file.exists():

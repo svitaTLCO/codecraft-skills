@@ -7,6 +7,10 @@ removed) always bump the minor version and state the delta here.
 
 ### Fixed
 
+- `eval/BASELINE.md`: cross-model agreement with the in-family majority is
+  74/76, not 61/76.
+- `eval/build_input.py` now writes the complete closed-book input, including
+  the unlabeled probes, as BASELINE.md always described.
 - `scripts/install.sh install` now restores a file that was deleted after
   install (it used to print `UNCHANGED`), and reports a locally modified file
   as `DRIFTED` instead of `UNCHANGED`; `--force` overwrites it.
@@ -18,6 +22,11 @@ removed) always bump the minor version and state the delta here.
 
 ### Added
 
+- `eval/majority.py`: the majority-vote rule behind the baseline, now
+  recomputed by `scripts/check_skills.py` from the `baseline_passes` files
+  named in `eval/BASELINE.md`.
+- `eval/predictions/PROVENANCE.md`: date, model and input hash per
+  prediction file; `eval/build_input.py` prints the hash.
 - `scripts/test-install.sh`, run by `scripts/ci-local.sh` together with
   shellcheck and a bash 3.2 guard check.
 

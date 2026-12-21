@@ -190,6 +190,12 @@ with the skill that should engage, or `NONE` for out-of-domain. A fix without
 its probe is incomplete: the defect it targeted is unguarded. Corpus growth
 moves the documented baseline; that is growth, not a regression.
 
+A label in `eval/queries.tsv` is corrected only when the query's own semantics
+support the new label — never because the model answered differently. Each
+correction is recorded in `eval/BASELINE.md` with the old label, the new one
+and the reason; the baseline it moves is stated in the same entry, and
+`scripts/check_skills.py` must still recompute it from `baseline_passes`.
+
 ## Verification workflow
 
 Always run, in this order:
@@ -215,11 +221,14 @@ Always run, in this order:
    table changed; stdlib only):
     ```sh
     cd eval
-    python3 build_input.py          # regenerate semantic_input.txt
-    # ask any capable agent: given semantic_input.txt + the queries in
-    # queries.tsv (column 5 only), emit pred.tsv rows "<query_id>\t<skill-or-NONE>"
+    python3 build_input.py          # regenerate semantic_input.txt, prints its sha256
+    # ask any capable agent: given semantic_input.txt alone (inventory + the
+    # unlabeled probes), emit pred.tsv rows "<query_id>\t<skill-or-NONE>"
     python3 grade_semantic.py pred.tsv
+    python3 majority.py pred_1.tsv pred_2.tsv pred_3.tsv   # canonical score
     ```
+    Every prediction file kept under `eval/predictions/` gets a row in
+    `eval/predictions/PROVENANCE.md` (date, model/harness, input sha256).
     Canonical scores and known-miss provenance live in `eval/BASELINE.md`
     (single source of truth); the current baseline there is 61/63 positive
     under majority vote across three independent closed-book passes, 13/13

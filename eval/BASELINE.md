@@ -9,6 +9,10 @@ verifies the README badge values against it.
 
 baseline_positive = 61/63
 baseline_negative = 13/13
+baseline_passes = pred_d.tsv pred_e.tsv pred_f.tsv
+
+The two scores are recomputed from the `baseline_passes` files by
+`python3 eval/majority.py` and enforced by `scripts/check_skills.py`.
 
 - Corpus: 76 probes — 63 positive (strict-primary label required) and
   13 negative. Growth on 2026-09-18 added four paraphrase variants
@@ -16,8 +20,8 @@ baseline_negative = 13/13
   column, and six adversarial out-of-domain decoys (z8–z13).
 - Canonical score rule: majority vote across k=3 independent closed-book
   agent passes (a probe counts when ≥2 passes match the label; identical
-  label-free input built by `build_input.py`, no repo access for the
-  graders). The passes resample one model family — this measures answer
+  label-free input built by `build_input.py` — skill names, descriptions and
+  the unlabeled probes — with no repo access for the graders). The passes resample one model family — this measures answer
   stability, not cross-model robustness. Artifacts:
   `eval/predictions/pred_{d,e,f}.tsv` (current era; `pred_{a,b,c}.tsv`
   predates the 2026-09-18 patterns-behavioral description change), graded
@@ -70,7 +74,7 @@ this as **one effective answer vector**, not three resamples.
 Result: **63/63** strict-primary positives including all four probes the
 in-family passes flipped or missed (`o3`, `g3`, `x2`, `w1`); **13/13**
 negatives rejected, zero leaks. Agreement with the in-family majority vote:
-61/76; the only two disagreements (`g3`, `w1`) are where the foreign model
+74/76 (`majority.py --against`); the only two disagreements (`g3`, `w1`) are where the foreign model
 picks the ground-truth label instead of the in-family plurality.
 
 Caveats: single foreign model, effectively one resample, one harness. This is
