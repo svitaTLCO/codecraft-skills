@@ -12,7 +12,7 @@ No catalog change: the same eleven skills.
 ### Changed
 
 - `scripts/install.sh` is now a thin wrapper around the shared
-  [skills-installer](https://github.com/svitaTLCO/skills-installer), a git
+  [skills-installer](https://github.com/svitaTLCO/skills-installer) 1.1.0, a git
   submodule in `tools/installer` configured by `installer.conf`. Clone with
   `--recurse-submodules`; a plain clone fetches it on first run.
 - The installer runs on bash 3.2 (the macOS default); bash 4 is no longer

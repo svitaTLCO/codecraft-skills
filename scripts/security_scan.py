@@ -16,8 +16,9 @@ import re
 import sys
 from pathlib import Path
 
-# tools/ holds the installer submodule: another repository, pinned by commit, with its own gate.
-EXCLUDE_DIRS = {".git", "__pycache__", "tools"}
+EXCLUDE_DIRS = {".git", "__pycache__"}
+# The installer submodule: another repository, pinned by commit, with its own gate.
+EXCLUDE_PREFIX = ("tools", "installer")
 MAX_FILE_BYTES = 1_000_000
 
 ALLOWED_URL_HOSTS = {
@@ -87,6 +88,8 @@ def collect_files(root):
     files = []
     for p in sorted(root.rglob("*")):
         if not p.is_file():
+            continue
+        if p.relative_to(root).parts[:2] == EXCLUDE_PREFIX:
             continue
         if any(part in EXCLUDE_DIRS for part in p.parent.parts):
             continue
