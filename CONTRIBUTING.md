@@ -19,6 +19,7 @@ cd codecraft-skills
 # make your change ...
 python3 scripts/check_skills.py         # structural gate — must pass
 python3 scripts/security_scan.py        # content security — must pass
+bash scripts/ci-local.sh                # all static gates in one run (no hosted CI)
 python3 scripts/leading_word_audit.py   # curated terms land where they route
 cd eval && python3 build_input.py       # if you touched a description/routing table
 # see AGENTS.md "Verification workflow" for the selection-regression steps

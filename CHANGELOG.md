@@ -5,6 +5,12 @@ removed) always bump the minor version and state the delta here.
 
 ## [Unreleased]
 
+### Changed
+
+- Hosted CI removed on purpose: the GitHub Actions workflow is gone and
+  `scripts/ci-local.sh` runs the same static gates locally; it must pass
+  before a push.
+
 ### Verified
 
 - Claude Code plugin channel public-URL flow validated end-to-end (issue #1
