@@ -9,7 +9,9 @@ of truth - no duplication here) and reports terms absent from their target.
 
 Verdicts per term:
   desc   - found in the target's description frontmatter (best case)
-  body   - found only in the target's body text (works, weaker priming)
+  body   - found only in the target's body text: reported as WEAK, an accepted
+           state (descriptions are frozen by the routing baseline; a term
+           moves into one only together with a new eval pass)
   missing- not found anywhere in the target skill (fails the gate)
 
 Usage: python3 scripts/leading_word_audit.py [repo_root]
@@ -95,7 +97,7 @@ def main():
         body_only.append(f"{term!r} only in body of {target}")
     print(f"leading-word audit: {len(rows)} curated terms checked")
     for note in body_only:
-        print(f"WEAK  {note} (primed but not in description)")
+        print(f"WEAK  {note} (accepted: primed in the body, not in the description)")
     if missing:
         for term, target, why in missing:
             print(f"MISSING  {term!r} -> {target}: {why}")

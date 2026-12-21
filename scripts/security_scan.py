@@ -16,7 +16,7 @@ import re
 import sys
 from pathlib import Path
 
-EXCLUDE_DIRS = {".git"}
+EXCLUDE_DIRS = {".git", "__pycache__"}
 MAX_FILE_BYTES = 1_000_000
 
 ALLOWED_URL_HOSTS = {
@@ -79,6 +79,9 @@ def url_allowed(url):
     return False
 
 
+SKIPPED = []  # (relative path, reason): files the scan could not read as text
+
+
 def collect_files(root):
     files = []
     for p in sorted(root.rglob("*")):
@@ -88,8 +91,10 @@ def collect_files(root):
             continue
         try:
             if p.stat().st_size > MAX_FILE_BYTES:
+                SKIPPED.append((p.relative_to(root), f"larger than {MAX_FILE_BYTES} bytes"))
                 continue
-        except OSError:
+        except OSError as exc:
+            SKIPPED.append((p.relative_to(root), f"unreadable: {exc.strerror}"))
             continue
         files.append(p)
     return files
@@ -100,7 +105,8 @@ def scan_file(path, root):
     rel = path.relative_to(root)
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
-    except (UnicodeDecodeError, OSError):
+    except (UnicodeDecodeError, OSError) as exc:
+        SKIPPED.append((rel, "not UTF-8 text" if isinstance(exc, UnicodeDecodeError) else f"unreadable: {exc.strerror}"))
         return findings
     for lineno, line in enumerate(lines, 1):
         for name, rx in (
@@ -130,7 +136,10 @@ def main():
     all_findings = []
     for f in files:
         all_findings.extend(scan_file(f, root))
-    print(f"security scan: {len(files)} files checked")
+    unread = sum(1 for _rel, reason in SKIPPED if not reason.startswith("larger than"))
+    print(f"security scan: {len(files) - unread} files scanned, {len(SKIPPED)} not scanned")
+    for rel, reason in SKIPPED:
+        print(f"SKIP  {rel}: {reason}")
     if all_findings:
         for item in all_findings[:10]:
             print(f"FAIL  {item}")

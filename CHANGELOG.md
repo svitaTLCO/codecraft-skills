@@ -11,6 +11,10 @@ removed) always bump the minor version and state the delta here.
   74/76, not 61/76.
 - `eval/build_input.py` now writes the complete closed-book input, including
   the unlabeled probes, as BASELINE.md always described.
+- `scripts/security_scan.py` lists the files it could not scan (not UTF-8,
+  over 1 MB) instead of skipping them silently.
+- `.claude-plugin/plugin.json` declares its author; `claude plugin validate`
+  passes without warnings.
 - `scripts/install.sh install` now restores a file that was deleted after
   install (it used to print `UNCHANGED`), and reports a locally modified file
   as `DRIFTED` instead of `UNCHANGED`; `--force` overwrites it.
