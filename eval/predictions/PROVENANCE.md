@@ -4,6 +4,8 @@ One row per prediction file. A pass without a row here is not evidence.
 `input sha256` is the value printed by `python3 eval/build_input.py` for the
 input the pass was given; `unrecorded` marks passes captured before this
 register existed (2026-12-21) — their input cannot be reconstructed exactly.
+Dates and models of those rows are copied from `eval/BASELINE.md` (run history
+and cross-model section); nothing else is known about them.
 
 | File | Date | Model / harness | Input sha256 | Role |
 |---|---|---|---|---|
