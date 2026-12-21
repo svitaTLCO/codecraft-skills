@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # Local release gate: runs every machine check of this repo on the developer's machine.
 # There is no hosted CI; run this before every push. Exits non-zero on the first failure.
-# Needs: bash 4+, python3, and docker (or native shellcheck).
+# Needs: bash, python3, and docker (or native shellcheck and pwsh).
+# Run it from WSL to also exercise Windows PowerShell 5.1 on the host.
 # Semantic routing regression needs an LLM pass and stays a manual step (see AGENTS.md).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 step(){ printf '\n== %s\n' "$1"; }
+
+if [ ! -f tools/installer/install.sh ]; then
+  echo "FAIL: installer submodule missing (git submodule update --init)" >&2; exit 1
+fi
 
 step "structure, cross-references, overlap floor, baseline consistency"
 python3 scripts/check_skills.py | tail -1
@@ -35,12 +40,27 @@ else
 fi
 echo "shellcheck: clean"
 
-step "bash 3.2 guard (macOS default shell)"
+step "installer regression (bash 3.2, the macOS default)"
 if command -v docker >/dev/null 2>&1; then
-  out=$(docker run --rm -v "$PWD":/mnt:ro bash:3.2 bash /mnt/scripts/install.sh help 2>&1 || true)
-  case "$out" in *"needs bash 4 or newer"*) echo "guard: clear error on bash 3.2";; *) echo "FAIL: no clear error on bash 3.2: $out" >&2; exit 1;; esac
+  docker run --rm -v "$PWD":/mnt:ro bash:3.2 bash /mnt/scripts/test-install.sh | tail -1
 else
   echo "NOT VERIFIED: docker unavailable"
+fi
+
+step "installer regression (PowerShell, pwsh)"
+if command -v pwsh >/dev/null 2>&1; then
+  pwsh -NoProfile -File scripts/test-install.ps1 | tail -1
+elif command -v docker >/dev/null 2>&1; then
+  docker run --rm -v "$PWD":/mnt:ro -w /mnt mcr.microsoft.com/powershell:lts-alpine-3.20 pwsh -NoProfile -File scripts/test-install.ps1 | tail -1
+else
+  echo "FAIL: need pwsh or docker" >&2; exit 1
+fi
+
+step "installer regression (Windows PowerShell 5.1 via WSL interop)"
+if command -v powershell.exe >/dev/null 2>&1 && command -v wslpath >/dev/null 2>&1; then
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w "$PWD/scripts/test-install.ps1")" | tr -d '\r' | tail -1
+else
+  echo "NOT VERIFIED: no Windows host reachable (run this gate from WSL to cover Windows PowerShell 5.1)"
 fi
 
 printf '\nci-local: all checks passed\n'

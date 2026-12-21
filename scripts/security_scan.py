@@ -16,7 +16,8 @@ import re
 import sys
 from pathlib import Path
 
-EXCLUDE_DIRS = {".git", "__pycache__"}
+# tools/ holds the installer submodule: another repository, pinned by commit, with its own gate.
+EXCLUDE_DIRS = {".git", "__pycache__", "tools"}
 MAX_FILE_BYTES = 1_000_000
 
 ALLOWED_URL_HOSTS = {

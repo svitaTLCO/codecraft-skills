@@ -54,17 +54,19 @@ Most agents don't fail because they lack intelligence. They fail because they ar
 ## Quick Start ⚡
 
 ```bash
-git clone https://github.com/svitaTLCO/codecraft-skills.git
+git clone --recurse-submodules https://github.com/svitaTLCO/codecraft-skills.git
 cd codecraft-skills
 
 cp -R refactor-methods ~/.agents/skills/       # opencode layout
 cp -R patterns-behavioral ~/.claude/skills/    # Claude Code layout
 
-# or use the tracked installer (ownership manifest in ~/.config/codecraft/,
-# so uninstall removes exactly what it installed):
-scripts/install.sh install --target opencode
-scripts/install.sh doctor                     # integrity + freshness check
+# or use the tracked installer (it records what it installs in a manifest next
+# to the skills, so uninstall removes exactly that; your edits are kept):
+scripts/install.sh install                    # opencode by default
+scripts/install.sh install --agents claude    # also: codex, pi, cursor, aider
+scripts/install.sh doctor                     # OK / MISSING / DRIFTED / FOREIGN
 scripts/install.sh uninstall --dry-run        # preview removals
+# Windows: powershell -ExecutionPolicy Bypass -File scripts\install.ps1 install
 
 # or let Claude Code's built-in plugin loader do it (validated end-to-end
 # from the public repo URL on Claude Code 2.1.266 and 2.1.353; the

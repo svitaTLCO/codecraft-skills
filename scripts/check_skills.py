@@ -29,7 +29,7 @@ LEAF_COUNTS = {
 }
 EXPECTED_TOTAL = sum(LEAF_COUNTS.values())
 MIN_DESC, MAX_DESC = 150, 1000
-EXCLUDE_DIRS = {".git", "scripts", "eval"}
+EXCLUDE_DIRS = {".git", "scripts", "eval", "tools"}
 OVERLAP_WARN = 0.15
 OVERLAP_FAIL = 0.30
 SECTION_RE = re.compile(r"\*\*(Detect|Preconditions(?:\s*/\s*Avoid)?|Avoid|Apply|Pitfalls)[: ]?\*\*\s*(.*)$")

@@ -5,6 +5,33 @@ removed) always bump the minor version and state the delta here.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
+No catalog change: the same eleven skills.
+
+### Changed
+
+- `scripts/install.sh` is now a thin wrapper around the shared
+  [skills-installer](https://github.com/svitaTLCO/skills-installer), a git
+  submodule in `tools/installer` configured by `installer.conf`. Clone with
+  `--recurse-submodules`; a plain clone fetches it on first run.
+- The installer runs on bash 3.2 (the macOS default); bash 4 is no longer
+  required.
+- The ownership manifest moved from `~/.config/codecraft/<target>.manifest.tsv`
+  to `.codecraft-skills-manifest.tsv` next to the installed skills. Installs
+  made by 1.x are taken over on the next run and the old manifest is removed.
+- **Behavior change:** when a target that is not ours is in the way, `install`
+  now refuses before changing anything (exit 2); it used to install the other
+  skills and skip that one.
+- `--target` is kept as an alias of `--agents`. Output lines changed
+  (`UNCHANGED` is gone; `doctor` prints `OK` / `MISSING` / `DRIFTED` /
+  `FOREIGN`).
+
+### Added
+
+- Agents `codex`, `pi`, `cursor`, `aider`; `--project`; `--symlink`.
+- `scripts/install.ps1` for Windows PowerShell 5.1 and pwsh.
+
 ### Verified
 
 - Plugin install from the public repo URL also on Claude Code 2.1.353

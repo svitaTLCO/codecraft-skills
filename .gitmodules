@@ -1,0 +1,3 @@
+[submodule "tools/installer"]
+	path = tools/installer
+	url = https://github.com/svitaTLCO/skills-installer.git

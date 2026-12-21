@@ -12,9 +12,11 @@ catalog (66 techniques, 6 categories) and the GoF design pattern catalog
 frontmatter `description`; nothing else in this repo ships. The root
 `.claude-plugin/` directory holds packaging metadata for Claude Code's plugin
 loader (`plugin.json` + `marketplace.json`, cross-checked by the structural
-gate); it is consumed only by that loader. Installer state
-lives at `~/.config/codecraft/` outside the shipped surface, and `scripts/` +
-`eval/` are tooling only — never installed into a skill directory.
+gate); it is consumed only by that loader. The installer is the shared
+`skills-installer`, a git submodule in `tools/installer` configured by
+`installer.conf`; its state is one file, `.codecraft-skills-manifest.tsv`, next
+to the installed skill directories and never inside one. `scripts/`, `tools/`
+and `eval/` are tooling only — never installed into a skill directory.
 
 ## Layout and naming
 
