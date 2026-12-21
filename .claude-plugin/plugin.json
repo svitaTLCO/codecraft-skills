@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "codecraft-skills",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Give any coding agent the craft of refactoring and design patterns: complete 88-item catalogs, symptom-driven detection, pitfalls known upfront, zero runtime.",
   "author": {
     "name": "svitaTLCO"

@@ -5,6 +5,8 @@ removed) always bump the minor version and state the delta here.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-21
+
 ### Fixed
 
 - `eval/BASELINE.md`: cross-model agreement with the in-family majority is
