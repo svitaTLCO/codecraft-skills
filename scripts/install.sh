@@ -227,10 +227,9 @@ cmd_uninstall() {
       if [[ "$DRY_RUN" == 1 ]]; then
         echo "WOULD KEEP   ${dst} (modified since install)"
       else
-        echo "KEEPING    ${dst} (modified since install; remove manually if intended)"
+        echo "KEEPING    ${dst} (modified since install; still tracked: 'install --force' overwrites it, or remove it manually)"
       fi
       kept=$((kept + 1))
-      unset "M_DST[$skill]" "M_HASH[$skill]"
       continue
     fi
     if [[ "$DRY_RUN" == 1 ]]; then

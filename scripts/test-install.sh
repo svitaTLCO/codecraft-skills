@@ -57,8 +57,15 @@ run uninstall --target claude
 [ "$rc" = 0 ] || fail "uninstall exit $rc"
 [ "$(find "$H/.claude/skills" -name SKILL.md | wc -l)" = 1 ] || fail "uninstall did not remove exactly the unmodified files"
 [ -f "$H/.claude/skills/refactor-calls/SKILL.md" ] || fail "uninstall removed a locally modified file"
-if [ -e "$H/.config/codecraft" ]; then fail "uninstall left its config dir behind"; fi
-ok "uninstall removes what it installed and keeps local modifications"
+[ "$(wc -l < "$H/.config/codecraft/claude.manifest.tsv")" = 1 ] || fail "kept file is no longer tracked after uninstall"
+run install --target claude --skills refactor-calls
+[ "$rc" = 2 ] || fail "reinstall over a kept file: exit $rc, want 2 (DRIFTED)"
+run install --target claude --skills refactor-calls --force
+[ "$rc" = 0 ] || fail "reinstall --force over a kept file refused (exit $rc)"
+if grep -q "local edit" "$H/.claude/skills/refactor-calls/SKILL.md"; then fail "--force did not restore the kept file"; fi
+run uninstall --target claude
+if [ -e "$H/.config/codecraft" ] || [ -e "$H/.claude/skills/refactor-calls" ]; then fail "clean uninstall left files or its config dir behind"; fi
+ok "uninstall keeps local modifications tracked; --force reinstalls, then uninstall is clean"
 
 run install --target bogus; [ "$rc" != 0 ] || fail "unknown target accepted"
 run install --skills nosuch; [ "$rc" != 0 ] || fail "unknown skill accepted"

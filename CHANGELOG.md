@@ -15,6 +15,9 @@ removed) always bump the minor version and state the delta here.
   over 1 MB) instead of skipping them silently.
 - `.claude-plugin/plugin.json` declares its author; `claude plugin validate`
   passes without warnings.
+- `uninstall` keeps a locally modified file tracked in the manifest, so
+  `install --force` can still overwrite it; it used to become unowned and
+  block every later install of that skill.
 - `scripts/install.sh install` now restores a file that was deleted after
   install (it used to print `UNCHANGED`), and reports a locally modified file
   as `DRIFTED` instead of `UNCHANGED`; `--force` overwrites it.
