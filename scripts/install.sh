@@ -7,13 +7,20 @@
 # each target directory gains only <skill>/SKILL.md files.
 #
 # Usage:
-#   scripts/install.sh install [--target opencode|claude] [--skills a,b,c] [--dry-run]
+#   scripts/install.sh install [--target opencode|claude] [--skills a,b,c] [--dry-run] [--force]
 #   scripts/install.sh doctor   [--target opencode|claude]
 #   scripts/install.sh uninstall [--target opencode|claude] [--dry-run]
 #
-# Requires bash + coreutils. Hashing uses sha256sum, falling back to shasum.
+# Requires bash 4+ and coreutils. Hashing uses sha256sum, falling back to shasum.
+# install exits 2 when a skill was skipped: an unowned file is never overwritten,
+# a locally modified owned file only with --force.
 
 set -euo pipefail
+
+if [ "${BASH_VERSINFO[0]}" -lt 4 ]; then
+  echo "error: install.sh needs bash 4 or newer (found ${BASH_VERSION}); on macOS: brew install bash" >&2
+  exit 1
+fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG_DIR="${HOME}/.config/codecraft"
@@ -28,18 +35,20 @@ TARGET="opencode"
 DEST=""
 MANIFEST=""
 DRY_RUN=0
+FORCE=0
 
 usage() {
   cat <<'USAGE'
 codecraft-skills installer
 
 Usage:
-  scripts/install.sh install [--target opencode|claude] [--skills a,b,c] [--dry-run]
+  scripts/install.sh install [--target opencode|claude] [--skills a,b,c] [--dry-run] [--force]
   scripts/install.sh doctor   [--target opencode|claude]
   scripts/install.sh uninstall [--target opencode|claude] [--dry-run]
 
 Targets: opencode -> ~/.agents/skills, claude -> ~/.claude/skills.
 Manifest: ~/.config/codecraft/<target>.manifest.tsv (ownership + sha256).
+install exits 2 when a skill is skipped (unowned file, or local edits without --force).
 USAGE
 }
 
@@ -67,12 +76,14 @@ resolve_target() {
 parse_opts() {
   TARGET="opencode"
   DRY_RUN=0
+  FORCE=0
   local skills_csv=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --target)  TARGET="${2:?--target needs a value}"; shift ;;
       --skills)  skills_csv="${2:?--skills needs a value}"; shift ;;
       --dry-run) DRY_RUN=1 ;;
+      --force)   FORCE=1 ;;
       -h|--help) usage; exit 0 ;;
       *) die "unknown option '$1'" ;;
     esac
@@ -87,7 +98,7 @@ declare -A M_HASH=() M_DST=()
 
 load_manifest() {
   [[ -f "$MANIFEST" ]] || return 0
-  local line skill dst h
+  local skill dst h
   while IFS=$'\t' read -r skill dst h _rest; do
     M_HASH["$skill"]="$h"
     M_DST["$skill"]="$dst"
@@ -119,21 +130,27 @@ cmd_install() {
   [[ -z "$bad" ]] || die "not found in repo: ${bad}"
 
   load_manifest
-  local skipped_conflict=0
+  local skipped_conflict=0 drifted=0
   for s in "${skills[@]}"; do
     local src="${REPO_ROOT}/${s}/SKILL.md"
     local dst="${DEST}/${s}/SKILL.md"
-    local new_hash
+    local new_hash cur_hash="" owned_hash="${M_HASH[$s]:-}"
     new_hash="$(hash_file "$src")"
-    if [[ -e "$dst" && -z "${M_HASH[$s]:-}" ]]; then
+    if [[ -e "$dst" && -z "$owned_hash" ]]; then
       echo "SKIP  ${s}: ${dst} exists and is not owned by this installer"
       skipped_conflict=$((skipped_conflict + 1))
       continue
     fi
-    if [[ "$DRY_RUN" == 1 ]]; then
-      echo "WOULD INSTALL  ${s} -> ${dst}"
-    elif [[ "${M_HASH[$s]:-}" == "$new_hash" ]]; then
+    if [[ -f "$dst" ]]; then cur_hash="$(hash_file "$dst")"; fi
+    if [[ -n "$cur_hash" && "$cur_hash" != "$owned_hash" && "$cur_hash" != "$new_hash" && "$FORCE" != 1 ]]; then
+      echo "DRIFTED  ${s}: ${dst} was modified locally; rerun with --force to overwrite"
+      drifted=$((drifted + 1))
+      continue
+    fi
+    if [[ "$cur_hash" == "$new_hash" ]]; then
       echo "UNCHANGED  ${s}"
+    elif [[ "$DRY_RUN" == 1 ]]; then
+      echo "WOULD INSTALL  ${s} -> ${dst}"
     else
       mkdir -p "$(dirname "$dst")"
       cp "$src" "$dst"
@@ -142,11 +159,12 @@ cmd_install() {
     M_HASH["$s"]="$new_hash"
     M_DST["$s"]="$dst"
   done
-  if [[ "$DRY_RUN" != 1 ]]; then
+  if [[ "$DRY_RUN" != 1 && ${#M_DST[@]} -gt 0 ]]; then
     mkdir -p "$CONFIG_DIR"
     save_manifest
   fi
-  echo "install done: ${#skills[@]} selected, ${skipped_conflict} skipped (unowned conflicts), dry-run=${DRY_RUN}"
+  echo "install done: ${#skills[@]} selected, ${skipped_conflict} skipped (unowned conflicts), ${drifted} skipped (local edits), dry-run=${DRY_RUN}"
+  if [[ $((skipped_conflict + drifted)) -gt 0 ]]; then return 2; fi
 }
 
 cmd_doctor() {

@@ -5,6 +5,22 @@ removed) always bump the minor version and state the delta here.
 
 ## [Unreleased]
 
+### Fixed
+
+- `scripts/install.sh install` now restores a file that was deleted after
+  install (it used to print `UNCHANGED`), and reports a locally modified file
+  as `DRIFTED` instead of `UNCHANGED`; `--force` overwrites it.
+- `install` exits 2 when a skill is skipped (unowned file, or local edits
+  without `--force`) and no longer leaves an empty manifest behind. Unowned
+  files are never overwritten, with or without `--force`.
+- Clear error on bash older than 4 (the macOS default) instead of a
+  `declare -A` failure.
+
+### Added
+
+- `scripts/test-install.sh`, run by `scripts/ci-local.sh` together with
+  shellcheck and a bash 3.2 guard check.
+
 ### Changed
 
 - Hosted CI removed on purpose: the GitHub Actions workflow is gone and
